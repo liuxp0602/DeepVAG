@@ -1,6 +1,6 @@
 # DeepVAG: A Process Discovery Method Integrating Deep Learning and Vickrey Auction Game
 
-This repository accompanies a manuscript being prepared for submission to IEEE. It contains the DeepVAG implementation, six preprocessed event logs, and the scripts for the benchmark, ablation, and supplementary experiments.
+This repository accompanies a manuscript being prepared for submission to IEEE. It provides the DeepVAG implementation and scripts for the benchmark, ablation, and supplementary experiments. The experiments use six preprocessed event logs. See [DATA_SOURCES.md](DATA_SOURCES.md) for the original dataset records and terms.
 
 DeepVAG discovers process models by treating candidate-edge selection as a Vickrey auction between a fitness agent and a precision agent. The method uses log-based priors to initialize the candidate graph, REACH alignment to estimate how sampled edges affect model quality, and a graph attention network to generate bids from the current topology.
 
@@ -11,7 +11,7 @@ Run the scripts in the repository root. The paper numbering below follows the cu
 | File or directory | Contents and purpose |
 | --- | --- |
 | [`core/`](core/) | DeepVAG, the baseline methods, REACH-based evaluation, and shared experiment and plotting utilities. |
-| [`data/`](data/) | The six preprocessed event logs used as experiment inputs. |
+| [`data/`](data/) | Directory for the preprocessed event logs used by the experiment scripts. |
 | [`requirements.txt`](requirements.txt) | Pinned Python dependencies. |
 | [`README.md`](README.md) | Repository guide, dataset mapping, and run commands. |
 | [`table1_log_statistics.py`](table1_log_statistics.py) | **Table 1.** Computes case, event, activity, and trace-variant counts from the input logs. |
@@ -48,6 +48,11 @@ Each `.txt` file contains one preprocessed trace per line, with whitespace-separ
 | Road Traffic Fine Management Process | `road` | `Road_Traffic_Fine_Management_Process.txt` |
 | BPI Challenge 2013 (Incidents) | `bpi2013` | `BPI_Challenge_2013_incidents.extract.txt` |
 | BPI Challenge 2019 | `bpi2019` | `BPI_Challenge_2019.txt` |
+
+**BPI Challenge 2019.** Download `BPI_Challenge_2019.zip` from the [Assets section of the v1.0.0 release](https://github.com/liuxp0602/DeepVAG/releases/tag/v1.0.0#assets). Extract `BPI_Challenge_2019.txt` directly into `data/`. The expected path is `data/BPI_Challenge_2019.txt`.
+
+Before running Table 1 or an experiment with `--dataset all`, make sure all six
+prepared `.txt` files listed below are present in `data/`.
 
 ## Installation
 
