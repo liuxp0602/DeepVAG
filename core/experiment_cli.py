@@ -1,19 +1,20 @@
-"""Shared dataset paths and default output setup for the paper experiments."""
+"""Shared dataset paths and default output setup for the experiments."""
 
 import argparse
 import csv
-from importlib.metadata import version
 import json
 import os
-from pathlib import Path
 import sys
+from importlib.metadata import version
+from pathlib import Path
 
+from core.stopping import PATIENCE, TOLERANCE
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
 DATASETS = {
     "sepsis": ("Sepsis Cases", "Sepsis Cases-Event Log2.txt"),
-    "domestic": ("DomesticDeclarations", "DomesticDeclarations.txt"),
+    "domestic": ("Domestic Declarations", "DomesticDeclarations.txt"),
     "bpi2012": ("BPI 2012", "BPIC_Challenge_2012.extract.complete.txt"),
     "road": ("Road Traffic", "Road_Traffic_Fine_Management_Process.txt"),
     "bpi2013": ("BPI 2013", "BPI_Challenge_2013_incidents.extract.txt"),
@@ -29,9 +30,9 @@ def experiment_parser(description, default_dataset, default_output=None):
         "--output",
         type=Path,
         default=default_dir,
-        help="Directory for experiment outputs (default is %(default)s).",
+        help="Directory for runtime output (defaults to results/<script>).",
     )
-    parser.add_argument("--epochs", type=int, default=60)
+    parser.add_argument("--epochs", type=int, default=120)
     parser.add_argument("--seed", type=int, default=42)
     return parser
 
@@ -41,16 +42,22 @@ def prepare(args):
         raise ValueError("epochs and repeats must be positive")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    os.environ["MPLCONFIGDIR"] = str(output / ".matplotlib")
     os.environ["MPLBACKEND"] = "Agg"
     os.environ.setdefault("PYTHONIOENCODING", "utf-8")
     config = {
-        **vars(args), "output": str(output), "python": sys.version, "device": "cpu",
+        **vars(args),
+        "output": str(output),
+        "python": sys.version,
+        "device": "cpu",
         "packages": {p: version(p) for p in ("torch", "pandas", "numpy", "pm4py", "matplotlib")},
+        "patience": PATIENCE,
+        "residual_threshold": TOLERANCE,
         "thread_env": {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS")},
     }
-    (output / "run_config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"结果保存目录: {output}", flush=True)
+    (output / "run_config.json").write_text(
+        json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(f"Output: {output}", flush=True)
     return output
 
 

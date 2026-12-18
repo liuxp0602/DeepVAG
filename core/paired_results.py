@@ -19,8 +19,11 @@ def summarize_pairs(dataset, setting, dataset_rows, comparison):
             paired.append((float(full["gei"]), float(other["gei"])))
     differences = [full - other for full, other in paired]
     return {
-        "dataset": DATASETS[dataset][0], "setting": setting, "comparison": comparison,
-        "n_attempted_pairs": len(seeds), "n_scored_pairs": len(paired),
+        "dataset": DATASETS[dataset][0],
+        "setting": setting,
+        "comparison": comparison,
+        "n_attempted_pairs": len(seeds),
+        "n_scored_pairs": len(paired),
         "full_mean_gei": mean(full for full, _ in paired) if paired else "",
         "comparison_mean_gei": mean(other for _, other in paired) if paired else "",
         "mean_gei_difference": mean(differences) if differences else "",

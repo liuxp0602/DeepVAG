@@ -1,42 +1,33 @@
-# DeepVAG: A Process Discovery Method Integrating Deep Learning and Vickrey Auction Game
+# DeepVAG
 
-This repository accompanies a manuscript being prepared for submission to IEEE. It provides the DeepVAG implementation and scripts for the benchmark, ablation, and supplementary experiments. The experiments use six preprocessed event logs. See [DATA_SOURCES.md](DATA_SOURCES.md) for the original dataset records and terms.
+DeepVAG discovers process models from event logs using graph-based bids and a Vickrey auction between fitness and precision agents. This repository includes six preprocessed logs, nine comparison methods, the complete model and five ablation variants, a stopping study, and a Petri net case study.
 
-DeepVAG discovers process models by treating candidate-edge selection as a Vickrey auction between a fitness agent and a precision agent. The method uses log-based priors to initialize the candidate graph, REACH alignment to estimate how sampled edges affect model quality, and a graph attention network to generate bids from the current topology.
+## Quick start
 
-## Repository contents
+Run commands from the project root in a fresh Python environment. The reference setup uses Python 3.13.1 on Windows, CPU PyTorch 2.7.1 and PM4Py 2.7.23. Install the pinned dependencies first.
 
-Run the scripts in the repository root. The paper numbering below follows the current manuscript.
+~~~bash
+python -m pip install -r requirements.txt
+python table1_log_statistics.py
+python table2_benchmark.py --dataset domestic --methods "DeepVAG (Ours)"
+~~~
 
-| File or directory | Contents and purpose |
-| --- | --- |
-| [`core/`](core/) | DeepVAG, the baseline methods, REACH-based evaluation, and shared experiment and plotting utilities. |
-| [`data/`](data/) | Directory for the preprocessed event logs used by the experiment scripts. |
-| [`requirements.txt`](requirements.txt) | Pinned Python dependencies. |
-| [`README.md`](README.md) | Repository guide, dataset mapping, and run commands. |
-| [`table1_log_statistics.py`](table1_log_statistics.py) | **Table 1.** Computes case, event, activity, and trace-variant counts from the input logs. |
-| [`table2_benchmark.py`](table2_benchmark.py) | **Table 2.** Runs DeepVAG and nine baseline methods. Writes fitness, precision, GEI, F1, total runtime, and soundness to `table2.csv`. |
-| [`table3_ablation.py`](table3_ablation.py) | **Table 3.** Runs Full and five ablation variants. Writes summaries of quality, runtime, model size, and soundness to `table3.csv`. |
-| [`figure3_quality_comparison.py`](figure3_quality_comparison.py) | **Figure 3.** Compares fitness, precision, GEI, and F1 across six logs. Writes `fig1_main_grouped_bars.eps`. |
-| [`figure4_fitness_precision.py`](figure4_fitness_precision.py) | **Figure 4.** Plots the fitness–precision distribution for each log. Writes `fig3_final_quality_comparison.eps`. |
-| [`figure5_runtime_quality.py`](figure5_runtime_quality.py) | **Figure 5.** Shows runtime across the six logs and the GEI–runtime trade-off on BPI 2019. Writes `fig2_runtime_scalability.eps`. |
-| [`figure6_ablation.py`](figure6_ablation.py) | **Figure 6.** Shows ablation training time, retained edges and quality on BPI 2012, and GEI across the six logs. Writes `fig4_ablation_study.eps`. |
-| [`supp1_nogat_neighborhood.py`](supp1_nogat_neighborhood.py) | Compares Full and NoGAT on BPI 2013 under different GAT depths and edge-feature neighborhood sizes. Writes a seed-paired GEI summary to `paired_summary.csv`. |
-| [`supp2_noprior_thresholds.py`](supp2_noprior_thresholds.py) | Compares Full and NoPrior on Sepsis Cases at graph-construction thresholds of 0.45, 0.50, and 0.55. Writes a seed-paired GEI summary to `paired_summary.csv`. |
+The first experiment counts traces in the six input logs. The second command runs only DeepVAG on Domestic Declarations. Find the output in `results/table2_subset/table2.csv`. Use `--help` on each script for options. A full benchmark can take many hours on large logs.
 
-### Implementation modules
+## Experiments
 
-| Module | Role |
-| --- | --- |
-| [`core/benchmark.py`](core/benchmark.py) | Implements the main DeepVAG benchmark, calls the nine baseline methods, and runs the common REACH-based evaluation. |
-| [`core/ablation.py`](core/ablation.py) | Implements Full, NoPrior, NoGAT, EdgeParam, NoGame, and FirstPrice, including training and evaluation. |
-| [`core/experiment_cli.py`](core/experiment_cli.py) | Defines dataset keys and filenames, shared command-line arguments, output setup, and CSV utilities. |
-| [`core/figure_cli.py`](core/figure_cli.py) | Handles the plotting scripts' output directory and dispatches to the selected plotting function. |
-| [`core/paper_figures.py`](core/paper_figures.py) | Contains the plotting functions and the numerical inputs for Figures 3–6. |
-| [`core/paired_results.py`](core/paired_results.py) | Matches supplementary runs by random seed and summarizes within-seed GEI differences. |
-| [`core/__init__.py`](core/__init__.py) | Marks `core/` as a Python package. |
+| Command | Default experiment | Main files under results/ |
+| --- | --- | --- |
+| `python table1_log_statistics.py` | Counts cases, events, activities and variants | `table1_log_statistics/table1.csv` |
+| `python table2_benchmark.py` | Ten methods, six logs, one run per method, seed 42 | `table2_benchmark/table2.csv` |
+| `python table3_ablation.py` | Six variants, six logs, threshold 0.50, seeds 42–46 | `table3_ablation/table3.csv`, `table3_summary.csv` |
+| `python table4_threshold_sensitivity.py` | Six variants on Sepsis Cases, threshold 0.40, seeds 42–46 | `table4_threshold_sensitivity/table4.csv`, `table4_summary.csv`, `paired_summary.csv` |
+| `python supp1_convergence.py` | Record all 120 rounds per log and seed for paired comparisons | `supp1_convergence/curves.csv`, `metrics.csv`, `paired.csv`, `stopping_summary.csv` |
+| `python supp2_case_study.py --edge-deletion` | Compare Inductive Miner, Frequency DFG and DeepVAG on Domestic Declarations at seed 42 | `supp2_case_study/paths.csv`, `models.csv`, `edge_deletion.csv`, `witnesses.json` and three PNML files |
 
-### Input event logs
+Use a separate `--output` directory for each experiment or configuration to keep earlier measurements. Table 1 takes a file path. All other scripts take a directory. Table 2 uses `results/table2_subset` for a dataset or method subset unless an explicit output is given. No previous run is required.
+
+### Input data
 
 Each `.txt` file contains one preprocessed trace per line, with whitespace-separated activity labels and an `[EOC]` end-of-case marker. Use the dataset keys below with `--dataset`.
 
@@ -49,57 +40,38 @@ Each `.txt` file contains one preprocessed trace per line, with whitespace-separ
 | BPI Challenge 2013 (Incidents) | `bpi2013` | `BPI_Challenge_2013_incidents.extract.txt` |
 | BPI Challenge 2019 | `bpi2019` | `BPI_Challenge_2019.txt` |
 
-**BPI Challenge 2019.** Download `BPI_Challenge_2019.zip` from the [Assets section of the v1.0.0 release](https://github.com/liuxp0602/DeepVAG/releases/tag/v1.0.0#assets). Extract `BPI_Challenge_2019.txt` directly into `data/`. The expected path is `data/BPI_Challenge_2019.txt`.
+See [DATA_SOURCES.md](DATA_SOURCES.md) for attribution, preprocessing details and restrictions. The [software license](LICENSE) covers the original code. The logs retain their own terms.
 
-Before running Table 1 or an experiment with `--dataset all`, make sure all six
-prepared `.txt` files listed below are present in `data/`.
+### Benchmark and ablations
 
-## Installation
+Use the exact method names from `TABLE2_METHODS` in `core/benchmark.py`. An optional timeout in seconds applies per baseline worker. A leading `>` indicates a time lower bound. Unavailable measurements are left unscored.
 
-The reference environment used Windows, Python 3.13.1, PyTorch 2.7.1 on CPU, and PM4Py 2.7.23. From the repository root, install the pinned dependencies and run Table 1 to check that the scripts can read the six logs.
+~~~bash
+python table2_benchmark.py --dataset domestic --methods "DeepVAG (Ours)" "Frequency DFG" "Inductive Miner" --output results/domestic_check
+python table2_benchmark.py --dataset sepsis --baseline-timeout 3600 --output results/sepsis_check
+python table3_ablation.py --dataset domestic --repeats 1 --output results/ablation_check
+python table3_ablation.py --output results/ablation_check --export-only
+~~~
 
-```bash
-python -m pip install -r requirements.txt
-python table1_log_statistics.py --output results/table1_log_statistics.csv
-```
+Tables 3 and 4 use Full, NoGAT, FirstPrice, EdgeParam, NoGame and NoPrior. Both support `--export-only` to rebuild summaries from the saved run configuration and per-seed rows. Quality scores and retained edges use the mean and sample standard deviation across seeds. The formatted time column reports mean total runtime. Training time is a separate metric. The per-log `evaluation_results_alignment_repeats.csv` records individual measurements, stopping rounds and reasons for trainable models.
 
-## Running the experiments
+### Training and evaluation
 
-### Benchmark and ablation
+The round limit is 120. The default stop requires a mean topology residual below 0.01 and an unchanged pruned edge set for five consecutive rounds. The exported graph is the pruned graph at stopping. The full log is used for final evaluation. Hardware, thread counts and installed packages can affect timings and floating-point results.
 
-```bash
-python table2_benchmark.py --output results/table2_benchmark
-python table3_ablation.py --output results/table3_ablation
-```
+The diagnostic run continues after recording the first stop. It writes one row per round to `curves.csv` and evaluates three graph snapshots per run. The `stable` row is the export at stopping, `last` is the graph at the round limit and `original` is the earlier late-selection control. The control only serves the paired comparison. Differences in `paired.csv` are stable minus control. Use `--early-only` for actual termination. Matching completed runs can be reused within a convergence directory.
 
-Both commands use all six logs by default, with 60 training epochs where applicable. Table 2 runs each method once at seed 42. Table 3 runs each configuration at seeds 42–46 and reports means and sample standard deviations for quality scores and retained edge counts. The scripts also save the run configuration and per-run results.
+~~~bash
+python supp1_convergence.py --dataset domestic --seeds 42 --output results/diagnostic_check
+python supp2_case_study.py --input results/diagnostic_check --edge-deletion --output results/case_check
+~~~
 
-Use `--dataset` to run a single log and `--methods` to select Table 2 methods by name. The optional `--baseline-timeout` sets a wall-clock limit in seconds per baseline worker. A timed-out run records the elapsed-time lower bound and leaves unavailable quality metrics missing.
+The case study runs independently if `--input` is omitted. With an input directory, it uses the stable graph for the requested seed and verifies the data and implementation. The path labels S, R, E and A refer to submission, administrative rejection, an employee-attributed rejection record and administrative approval. The path table distinguishes case counts from occurrences. The optional deletion analysis removes edges from an already fitted graph without retraining.
 
-```bash
-python table2_benchmark.py --dataset sepsis --methods "Frequency DFG" --output results/sepsis_dfg
-```
+## Implementation
 
-### Paper figures
-
-The figure scripts read the manuscript values embedded in `core/paper_figures.py`. They can run independently of the training and evaluation scripts. The EPS filenames in the file list are the names referenced by the manuscript's LaTeX source.
-
-```bash
-python figure3_quality_comparison.py --output results/figures
-python figure4_fitness_precision.py --output results/figures
-python figure5_runtime_quality.py --output results/figures
-python figure6_ablation.py --output results/figures
-```
-
-### Supplementary experiments
-
-Both scripts pair runs by seed and use five seeds per setting by default. Use `--help` to see the available settings.
-
-```bash
-python supp1_nogat_neighborhood.py --output results/supp1_nogat_neighborhood
-python supp2_noprior_thresholds.py --output results/supp2_noprior_thresholds
-```
-
-## Reproducibility notes
-
-In verification runs on Domestic Declarations, IMd quality and ILP Miner soundness differed from the values reported in Table 2. The Table 3 rerun on that log matched the reported mean quality scores. Runtime measurements depend on the execution environment, and some manuscript Table 3 timing means differ from the historical seed-level records.
+- `core/benchmark.py` and `core/ablation.py` implement the training and evaluation routines.
+- `core/stopping.py` defines the stopping check for the benchmark and ablations.
+- `core/experiment_cli.py`, `core/ablation_runs.py` and `core/paired_results.py` handle inputs, output and aggregation.
+- `core/convergence.py`, `core/diagnostic_trainer.py` and `core/study_utils.py` record diagnostic runs.
+- `core/case_study.py` checks path feasibility and exports the Petri nets.
